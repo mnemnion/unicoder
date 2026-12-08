@@ -175,9 +175,9 @@ pub const utf8 = struct {
         return validateUtf8(slice);
     }
 
-    /// Return whether `slice` is valid UTF-8.
+    /// Validate UTF-8 starting at `cursor.*`, which must be at most `slice.len`.
     /// On success, `cursor` is advanced to `slice.len`. On failure,
-    /// it points to the first rejected byte.
+    /// it points to the start of the first malformed or truncated codepoint.
     pub fn validateCursor(slice: []const u8, cursor: *usize) bool {
         return validateUtf8Cursor(slice, cursor);
     }
@@ -473,9 +473,9 @@ const utf8_lossy = struct {
     /// Return whether `slice` is valid UTF-8.
     pub const validate = utf8.validate;
 
-    /// Return whether `slice` is valid UTF-8.
+    /// Validate UTF-8 starting at `cursor.*`, which must be at most `slice.len`.
     /// On success, `cursor` is advanced to `slice.len`. On failure,
-    /// it points to the first rejected byte.
+    /// it points to the start of the first malformed or truncated codepoint.
     pub const validateCursor = utf8.validateCursor;
 
     pub const diagnoseError = utfDiagnoseBeforeIndex;
@@ -612,9 +612,9 @@ const utf8_assume_valid = struct {
     /// Return whether `slice` is valid UTF-8.
     pub const validate = utf8.validate;
 
-    /// Return whether `slice` is valid UTF-8.
+    /// Validate UTF-8 starting at `cursor.*`, which must be at most `slice.len`.
     /// On success, `cursor` is advanced to `slice.len`. On failure,
-    /// it points to the first rejected byte.
+    /// it points to the start of the first malformed or truncated codepoint.
     pub const validateCursor = utf8.validateCursor;
 
     /// Count the number of UTF-8 codepoints in `slice`.
@@ -1713,8 +1713,7 @@ fn countValidXtf8(slice: []const u8) usize {
 /// Validate that a slice is composed only of valid codepoints in the
 /// UTF-8 encoding.
 fn validateUtf8(slice: []const u8) bool {
-    var i: usize = 0;
-    return validateAnyXtf8WithCursor(u8dfa, st_dfa, slice, &i);
+    return shift_dfa.validate(slice);
 }
 
 /// Validate that a slice is composed only of valid codepoints in the
@@ -1726,9 +1725,11 @@ fn validateWtf8(slice: []const u8) bool {
 
 /// UTF-8 encoding.  Must be passed a cursor, by pointer: this
 /// will point to slice.len when the return value is `true`, and
-/// to the first rejected byte when `false`.
+/// to the start of the first malformed or truncated codepoint when `false`.
 fn validateUtf8Cursor(slice: []const u8, i: *usize) bool {
-    return validateAnyXtf8WithCursor(u8dfa, st_dfa, slice, i);
+    assert(i.* <= slice.len);
+    i.* += shift_dfa.validUpTo(slice[i.*..]);
+    return i.* == slice.len;
 }
 
 /// Validate that a slice is composed only of valid runes in the
@@ -2042,12 +2043,13 @@ test "utf8.validate and countCodepoints accept valid input" {
     try testing.expectEqual(@as(usize, 4), try utf8.countCodepoints(mixed));
 }
 
-test "utf8 invalid data reports the first bad byte" {
+test "utf8 validation reports the codepoint start while decoding reports the rejected byte" {
     const invalid = "a\xf0\x28\x8c\xbc";
 
     var validate_cursor: usize = 0;
     try testing.expect(!utf8.validateCursor(invalid, &validate_cursor));
-    try testing.expectEqual(@as(usize, 2), validate_cursor);
+    try testing.expectEqual(@as(usize, 1), validate_cursor);
+    try testing.expectError(error.Utf8ExpectedContinuation, utf8.diagnoseError(invalid, validate_cursor));
 
     var decode_cursor: usize = 1;
     try testing.expectError(error.InvalidUtf8, utf8.decodeCursor(invalid, &decode_cursor));
@@ -2058,11 +2060,57 @@ test "utf8 rejects truncated sequences" {
     const truncated = "\xf0\x9f\x92";
 
     try testing.expect(!utf8.validate(truncated));
+    var validate_cursor: usize = 0;
+    try testing.expect(!utf8.validateCursor(truncated, &validate_cursor));
+    try testing.expectEqual(@as(usize, 0), validate_cursor);
+    try testing.expectError(error.TruncatedInput, utf8.diagnoseError(truncated, validate_cursor));
     try testing.expectError(error.InvalidUtf8, utf8.countCodepoints(truncated));
 
     var cursor: usize = 0;
     try testing.expectError(error.InvalidUtf8, utf8.decodeCursor(truncated, &cursor));
     try testing.expectEqual(@as(usize, 1), cursor);
+}
+
+fn expectUtf8ValidationPrefix(bytes: []const u8, start: usize) !void {
+    var expected_cursor = start;
+    while (expected_cursor < bytes.len) {
+        const len = std.unicode.utf8ByteSequenceLength(bytes[expected_cursor]) catch break;
+        if (bytes.len - expected_cursor < len) break;
+        _ = std.unicode.utf8Decode(bytes[expected_cursor..][0..len]) catch break;
+        expected_cursor += len;
+    }
+    const expected = expected_cursor == bytes.len;
+    var cursor = start;
+    try testing.expectEqual(expected, utf8.validateCursor(bytes, &cursor));
+    try testing.expectEqual(expected_cursor, cursor);
+    try testing.expectEqual(expected, utf8.validate(bytes[start..]));
+}
+
+test "utf8 shift validation finds prefix ends for truncations and empty suffixes" {
+    const text = "aéΣ한漢字🧌";
+    var bytes: [text.len * 8]u8 = undefined;
+    for (0..8) |i| @memcpy(bytes[i * text.len ..][0..text.len], text);
+    for (0..bytes.len + 1) |end| {
+        for (0..end + 1) |start| {
+            try expectUtf8ValidationPrefix(bytes[0..end], start);
+        }
+    }
+}
+
+test "utf8 shift validation finds malformed codepoint starts across chunk boundaries" {
+    const text = "aéΣ한漢字🧌";
+    var bytes: [text.len * 8]u8 = undefined;
+    for (0..8) |i| @memcpy(bytes[i * text.len ..][0..text.len], text);
+    for (&bytes) |*byte| {
+        const original = byte.*;
+        for (0..256) |value| {
+            byte.* = @intCast(value);
+            for ([_]usize{ 0, 1, 14, 31, 32, 63, bytes.len }) |start| {
+                try expectUtf8ValidationPrefix(&bytes, start);
+            }
+        }
+        byte.* = original;
+    }
 }
 
 test "wtf8 namespace matches shared valid utf8 behavior" {
@@ -3021,3 +3069,4 @@ const testing = std.testing;
 const builtin = @import("builtin");
 const is_debug = builtin.mode == .debug;
 const dfa = @import("dfa.zig");
+const shift_dfa = @import("shift_dfa.zig");

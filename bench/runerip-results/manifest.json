@@ -1,0 +1,92 @@
+{
+  "corpus_path": "/Users/atman/deck/z/runerip/demo/utf-8-demo.txt",
+  "corpus_bytes": 14643,
+  "corpus_sha256": "b73f1f43d134fbec136f9d9b273164d26a227b92f544703e3c0eecdda249248b",
+  "runerip_commit": "175c7fdc5ecddb2220a16ee6f7ec091807269c02",
+  "zig_version": "0.17.1",
+  "hyperfine_version": "hyperfine 2.0.0",
+  "optimization": "ReleaseFast",
+  "target": "native",
+  "warmup": 5,
+  "runs": 12,
+  "build_commands": [
+    [
+      "zig",
+      "build-exe",
+      "-OReleaseFast",
+      "--dep",
+      "runerip",
+      "-Mroot=/Users/atman/deck/z/runerip/demo/runerip_validate.zig",
+      "-OReleaseFast",
+      "-Mrunerip=/Users/atman/deck/z/runerip/src/runerip.zig",
+      "--cache-dir",
+      "/Users/atman/deck/z/unicoder/.zig-cache",
+      "-femit-bin=/Users/atman/deck/z/unicoder/bench/data/runerip/runerip-10000"
+    ],
+    [
+      "zig",
+      "build-exe",
+      "-OReleaseFast",
+      "-Mroot=/Users/atman/deck/z/runerip/demo/standard_validate.zig",
+      "--cache-dir",
+      "/Users/atman/deck/z/unicoder/.zig-cache",
+      "-femit-bin=/Users/atman/deck/z/unicoder/bench/data/runerip/std-10000"
+    ],
+    [
+      "zig",
+      "build-exe",
+      "-OReleaseFast",
+      "--dep",
+      "unicoder",
+      "-Mroot=/Users/atman/deck/z/unicoder/bench/data/runerip/unicoder_validate.zig",
+      "-OReleaseFast",
+      "-Municoder=/Users/atman/deck/z/unicoder/src/unicoder.zig",
+      "--cache-dir",
+      "/Users/atman/deck/z/unicoder/.zig-cache",
+      "-femit-bin=/Users/atman/deck/z/unicoder/bench/data/runerip/unicoder-10000"
+    ],
+    [
+      "zig",
+      "build-exe",
+      "-OReleaseFast",
+      "--dep",
+      "runerip",
+      "-Mroot=/Users/atman/deck/z/unicoder/bench/data/runerip/runerip_validate_20000.zig",
+      "-OReleaseFast",
+      "-Mrunerip=/Users/atman/deck/z/runerip/src/runerip.zig",
+      "--cache-dir",
+      "/Users/atman/deck/z/unicoder/.zig-cache",
+      "-femit-bin=/Users/atman/deck/z/unicoder/bench/data/runerip/runerip-20000"
+    ],
+    [
+      "zig",
+      "build-exe",
+      "-OReleaseFast",
+      "-Mroot=/Users/atman/deck/z/unicoder/bench/data/runerip/std_validate_20000.zig",
+      "--cache-dir",
+      "/Users/atman/deck/z/unicoder/.zig-cache",
+      "-femit-bin=/Users/atman/deck/z/unicoder/bench/data/runerip/std-20000"
+    ],
+    [
+      "zig",
+      "build-exe",
+      "-OReleaseFast",
+      "--dep",
+      "unicoder",
+      "-Mroot=/Users/atman/deck/z/unicoder/bench/data/runerip/unicoder_validate_20000.zig",
+      "-OReleaseFast",
+      "-Municoder=/Users/atman/deck/z/unicoder/src/unicoder.zig",
+      "--cache-dir",
+      "/Users/atman/deck/z/unicoder/.zig-cache",
+      "-femit-bin=/Users/atman/deck/z/unicoder/bench/data/runerip/unicoder-20000"
+    ]
+  ],
+  "binary_sha256": {
+    "runerip-10000": "6cd50a1a9e163dbb67371bbca30b134790e469df906324cd3bc5d7a2771209dc",
+    "std-10000": "304e20cb4ae9a45747a4917af8be2717fff47a9c1e7fb0047697206566fc764b",
+    "unicoder-10000": "1f5116a6c99db4d00f8f492acc37f9dce1ead3b1df4f5cb0f48df72b5367be76",
+    "runerip-20000": "903fe9b0ea22ca71a57094e2c1436d573633152f37302764e823e746a72dc728",
+    "std-20000": "75386c1b55a7450ea53e91e7bc5a0ea95e6f1791f18e60e6626e9a768e58228f",
+    "unicoder-20000": "593c9c242d37004d23d81aa41f47623f14fe7d7842182934732a319348302ab2"
+  }
+}

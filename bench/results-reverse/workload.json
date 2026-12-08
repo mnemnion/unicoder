@@ -1,0 +1,37 @@
+{
+  "mib": 512,
+  "runs": 12,
+  "warmup": 3,
+  "reverse": true,
+  "workload": {
+    "ja": {
+      "iterations": 4619,
+      "bytes_per_iteration": 116250,
+      "total_bytes": 536958750
+    },
+    "zh-hant": {
+      "iterations": 5607,
+      "bytes_per_iteration": 95765,
+      "total_bytes": 536954355
+    },
+    "ko": {
+      "iterations": 10458,
+      "bytes_per_iteration": 51338,
+      "total_bytes": 536892804
+    },
+    "el": {
+      "iterations": 4258,
+      "bytes_per_iteration": 126113,
+      "total_bytes": 536989154
+    },
+    "en": {
+      "iterations": 5026,
+      "bytes_per_iteration": 106820,
+      "total_bytes": 536877320
+    }
+  },
+  "executable_sha256": "887339b7381a1aafebb8c806e44e33a7dc18ba95d80736e00284b06f65ba3699",
+  "zig_version": "0.17.1",
+  "hyperfine_version": "hyperfine 2.0.0",
+  "build": "zig build bench -Doptimize=ReleaseFast (native)"
+}

@@ -1,0 +1,146 @@
+{
+  "license": "Wikipedia text: CC BY-SA, https://en.wikipedia.org/wiki/Wikipedia:Copyrights",
+  "method": "HTML paragraph text from revision-pinned MediaWiki parse; references removed; whitespace normalized; zh rendered with variant=zh-hant",
+  "corpora": {
+    "en": {
+      "bytes": 106820,
+      "codepoints": 106559,
+      "codepoints_by_utf8_width": [
+        106371,
+        115,
+        73,
+        0
+      ],
+      "ascii_byte_fraction": 0.9957966672907695,
+      "sha256": "226c20e5e6b56a1de58822f88bd9746fa6a338917b0d63aa797827c0888aaba5",
+      "sources": [
+        {
+          "title": "Earth",
+          "revid": 1390103546,
+          "timestamp": "2026-12-07T14:29:56Z",
+          "render_url": "https://en.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&oldid=1390103546&prop=text&disableeditsection=1",
+          "bytes": 57721
+        },
+        {
+          "title": "Cat",
+          "revid": 1390126609,
+          "timestamp": "2026-12-07T17:59:46Z",
+          "render_url": "https://en.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&oldid=1390126609&prop=text&disableeditsection=1",
+          "bytes": 49098
+        }
+      ]
+    },
+    "el": {
+      "bytes": 126113,
+      "codepoints": 70123,
+      "codepoints_by_utf8_width": [
+        14142,
+        55973,
+        7,
+        1
+      ],
+      "ascii_byte_fraction": 0.1121375274555359,
+      "sha256": "a4f43cd124b85eac1a5baf797b11cdabff3581d68972db62f647bbb622aa5d00",
+      "sources": [
+        {
+          "title": "Γη",
+          "revid": 11644923,
+          "timestamp": "2026-05-28T19:15:55Z",
+          "render_url": "https://el.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&oldid=11644923&prop=text&disableeditsection=1",
+          "bytes": 54458
+        },
+        {
+          "title": "Γάτα",
+          "revid": 11938301,
+          "timestamp": "2026-11-27T10:12:17Z",
+          "render_url": "https://el.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&oldid=11938301&prop=text&disableeditsection=1",
+          "bytes": 71654
+        }
+      ]
+    },
+    "ko": {
+      "bytes": 51338,
+      "codepoints": 21442,
+      "codepoints_by_utf8_width": [
+        6485,
+        18,
+        14939,
+        0
+      ],
+      "ascii_byte_fraction": 0.12631968522342124,
+      "sha256": "d3dfd9dccc8ec3664ac4aa55bbb0c8e979af9074368c63f3e7bcd5a0c99480b4",
+      "sources": [
+        {
+          "title": "지구",
+          "revid": 42721736,
+          "timestamp": "2026-10-29T01:09:09Z",
+          "render_url": "https://ko.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&oldid=42721736&prop=text&disableeditsection=1",
+          "bytes": 22271
+        },
+        {
+          "title": "고양이",
+          "revid": 42924616,
+          "timestamp": "2026-12-03T04:29:52Z",
+          "render_url": "https://ko.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&oldid=42924616&prop=text&disableeditsection=1",
+          "bytes": 29066
+        }
+      ]
+    },
+    "zh-hant": {
+      "bytes": 95765,
+      "codepoints": 34452,
+      "codepoints_by_utf8_width": [
+        3759,
+        78,
+        30610,
+        5
+      ],
+      "ascii_byte_fraction": 0.03925233644859813,
+      "sha256": "41e791786b81779d01098234f3272d01dc0d09ca418faa03d5305c5e59aa3006",
+      "sources": [
+        {
+          "title": "地球",
+          "revid": 95770539,
+          "timestamp": "2026-11-23T03:45:41Z",
+          "render_url": "https://zh.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&oldid=95770539&prop=text&disableeditsection=1&variant=zh-hant",
+          "bytes": 51516
+        },
+        {
+          "title": "猫",
+          "revid": 94622108,
+          "timestamp": "2026-09-28T09:07:57Z",
+          "render_url": "https://zh.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&oldid=94622108&prop=text&disableeditsection=1&variant=zh-hant",
+          "bytes": 44248
+        }
+      ]
+    },
+    "ja": {
+      "bytes": 116250,
+      "codepoints": 40346,
+      "codepoints_by_utf8_width": [
+        2389,
+        10,
+        37947,
+        0
+      ],
+      "ascii_byte_fraction": 0.020550537634408603,
+      "sha256": "03f3755a8e1199bcc257503710cb83c2f9af02cb76f593eef9332c58067abb86",
+      "sources": [
+        {
+          "title": "地球",
+          "revid": 111905839,
+          "timestamp": "2026-11-25T23:50:18Z",
+          "render_url": "https://ja.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&oldid=111905839&prop=text&disableeditsection=1",
+          "bytes": 46394
+        },
+        {
+          "title": "ネコ",
+          "revid": 111896254,
+          "timestamp": "2026-11-25T05:40:59Z",
+          "render_url": "https://ja.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&oldid=111896254&prop=text&disableeditsection=1",
+          "bytes": 69855
+        }
+      ]
+    }
+  }
+}

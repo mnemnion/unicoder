@@ -5,6 +5,12 @@ pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
 
+    const shift_dfa_module = b.addModule("shift_dfa", .{
+        .root_source_file = b.path("src/shift_dfa.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
     const dfa_module = b.addModule("dfa", .{
         .root_source_file = b.path("src/dfa.zig"),
         .target = target,
@@ -65,6 +71,22 @@ pub fn build(b: *std.Build) void {
     test_step.dependOn(&run_module_unit_tests.step);
     test_step.dependOn(&run_dfa_unit_tests.step);
     test_step.dependOn(&run_plan9_unit_tests.step);
+    const shift_dfa_tests = b.addTest(.{
+        .root_module = shift_dfa_module,
+        .filters = test_filters,
+    });
+    test_step.dependOn(&b.addRunArtifact(shift_dfa_tests).step);
+
+    const benchmark = b.addExecutable(.{
+        .name = "validate-bench",
+        .root_module = b.createModule(.{
+            .root_source_file = b.path("src/validate_bench.zig"),
+            .target = target,
+            .optimize = optimize,
+        }),
+    });
+    const bench_step = b.step("bench", "Build the UTF-8 validation benchmark");
+    bench_step.dependOn(&b.addInstallArtifact(benchmark, .{}).step);
 
     const run_kcov = b.addSystemCommand(&.{
         "kcov",
