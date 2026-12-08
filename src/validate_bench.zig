@@ -4,7 +4,7 @@ const unicoder = @import("unicoder.zig");
 const dfa = @import("dfa.zig").utf8;
 const shift_dfa = @import("shift_dfa.zig");
 
-const Validator = enum { unicoder, std, hoehrmann, shift, overhead };
+const Validator = enum { unicoder, std, hoehrmann, shift, wtf8, std_wtf8, overhead };
 
 pub fn main(init: std.process.Init) !void {
     var args = init.minimal.args.iterate();
@@ -20,12 +20,18 @@ pub fn main(init: std.process.Init) !void {
     defer init.gpa.free(bytes);
     if (bytes.len == 0) return error.EmptyCorpus;
     // Every timed command verifies the corpus once, including the overhead control.
-    if (!std.unicode.utf8ValidateSlice(bytes)) return error.InvalidCorpus;
+    const valid = switch (validator) {
+        .wtf8, .std_wtf8 => std.unicode.wtf8ValidateSlice(bytes),
+        else => std.unicode.utf8ValidateSlice(bytes),
+    };
+    if (!valid) return error.InvalidCorpus;
     const accepted = switch (validator) {
         .unicoder => run(unicoder.utf8.validate, bytes, iterations),
         .std => run(std.unicode.utf8ValidateSlice, bytes, iterations),
         .hoehrmann => run(hoehrmann, bytes, iterations),
         .shift => run(shift_dfa.validate, bytes, iterations),
+        .wtf8 => run(unicoder.wtf8.validate, bytes, iterations),
+        .std_wtf8 => run(std.unicode.wtf8ValidateSlice, bytes, iterations),
         .overhead => run(overhead, bytes, iterations),
     };
     if (accepted != iterations) return error.ValidatorDisagrees;

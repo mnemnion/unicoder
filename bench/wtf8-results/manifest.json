@@ -1,0 +1,49 @@
+{
+  "mib": 256,
+  "runs": 12,
+  "warmup": 3,
+  "workload": {
+    "en": {
+      "sha256": "226c20e5e6b56a1de58822f88bd9746fa6a338917b0d63aa797827c0888aaba5",
+      "bytes_per_iteration": 106820,
+      "iterations": 2513,
+      "total_bytes": 268438660
+    },
+    "el": {
+      "sha256": "a4f43cd124b85eac1a5baf797b11cdabff3581d68972db62f647bbb622aa5d00",
+      "bytes_per_iteration": 126113,
+      "iterations": 2129,
+      "total_bytes": 268494577
+    },
+    "ko": {
+      "sha256": "d3dfd9dccc8ec3664ac4aa55bbb0c8e979af9074368c63f3e7bcd5a0c99480b4",
+      "bytes_per_iteration": 51338,
+      "iterations": 5229,
+      "total_bytes": 268446402
+    },
+    "zh-hant": {
+      "sha256": "41e791786b81779d01098234f3272d01dc0d09ca418faa03d5305c5e59aa3006",
+      "bytes_per_iteration": 95765,
+      "iterations": 2804,
+      "total_bytes": 268525060
+    },
+    "ja": {
+      "sha256": "03f3755a8e1199bcc257503710cb83c2f9af02cb76f593eef9332c58067abb86",
+      "bytes_per_iteration": 116250,
+      "iterations": 2310,
+      "total_bytes": 268537500
+    },
+    "surrogates": {
+      "sha256": "b85e0a5150fee570fab02390c2e7d4e71bfa123d73a9eac44586b302d133f9ff",
+      "bytes_per_iteration": 106496,
+      "iterations": 2521,
+      "total_bytes": 268476416
+    }
+  },
+  "build": "zig build bench -Doptimize=ReleaseFast (native)",
+  "zig_version": "0.17.1",
+  "hyperfine_version": "hyperfine 2.0.0",
+  "baseline": "/Users/atman/deck/z/unicoder/bench/data/wtf8-old-bench",
+  "baseline_sha256": "b450bd67bb212cb27469053ff34bb147a7640e66aa79066ecf165f9a2144710f",
+  "current_sha256": "23691c11900ff305238b053616fd5454c1b421e533d0ac4ce152405bf5eae777"
+}

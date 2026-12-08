@@ -50,7 +50,6 @@ pub const wtf8 = struct {
     /// Maps each byte to its transition class.
     pub const dfa: [256]u8 = blk: {
         var table = utf8.dfa;
-        table[0xe0] = 0x3;
         table[0xed] = 0x3;
         break :blk table;
     };
@@ -223,6 +222,17 @@ test "decode1 and step1 consume one byte at a time" {
     var codepoint: u32 = 0;
     for ("\xed\xa0\x80") |byte| utf8.decode1(&dfa_state, &codepoint, byte);
     try std.testing.expectEqual(utf8.reject, dfa_state);
+}
+
+test "wtf8 rejects overlong E0 sequences while accepting surrogate codepoints" {
+    for (0x80..0xa0) |second| {
+        var state = wtf8.accept;
+        for ([_]u8{ 0xe0, @intCast(second), 0x80 }) |byte| wtf8.step1(&state, byte);
+        try std.testing.expectEqual(wtf8.reject, state);
+    }
+    try expectDecode1(wtf8, "\xe0\xa0\x80", 0x800);
+    try expectDecode1(wtf8, "\xed\xa0\x80", 0xd800);
+    try expectDecode1(wtf8, "\xed\xbf\xbf", 0xdfff);
 }
 
 fn expectDecode1(comptime encoding: type, bytes: []const u8, expected: u32) !void {

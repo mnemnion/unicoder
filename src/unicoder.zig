@@ -279,9 +279,9 @@ pub const wtf8 = struct {
         return validateWtf8(slice);
     }
 
-    /// Return whether `slice` is valid WTF-8.
+    /// Validate WTF-8 starting at `cursor.*`, which must be at most `slice.len`.
     /// On success, `cursor` is advanced to `slice.len`. On failure,
-    /// it points to the first rejected byte.
+    /// it points to the start of the first malformed or truncated codepoint.
     pub fn validateCursor(slice: []const u8, cursor: *usize) bool {
         return validateWtf8Cursor(slice, cursor);
     }
@@ -541,9 +541,9 @@ const wtf8_lossy = struct {
     /// Return whether `slice` is valid WTF-8.
     pub const validate = wtf8.validate;
 
-    /// Return whether `slice` is valid WTF-8.
+    /// Validate WTF-8 starting at `cursor.*`, which must be at most `slice.len`.
     /// On success, `cursor` is advanced to `slice.len`. On failure,
-    /// it points to the first rejected byte.
+    /// it points to the start of the first malformed or truncated codepoint.
     pub const validateCursor = wtf8.validateCursor;
 
     pub const diagnoseError = wtfDiagnoseBeforeIndex;
@@ -685,9 +685,9 @@ const wtf8_assume_valid = struct {
     /// Return whether `slice` is valid WTF-8.
     pub const validate = wtf8.validate;
 
-    /// Return whether `slice` is valid WTF-8.
+    /// Validate WTF-8 starting at `cursor.*`, which must be at most `slice.len`.
     /// On success, `cursor` is advanced to `slice.len`. On failure,
-    /// it points to the first rejected byte.
+    /// it points to the start of the first malformed or truncated codepoint.
     pub const validateCursor = wtf8.validateCursor;
 
     /// Count the number of WTF-8 codepoints in `slice`.
@@ -1719,8 +1719,7 @@ fn validateUtf8(slice: []const u8) bool {
 /// Validate that a slice is composed only of valid codepoints in the
 /// WTF-8 encoding.
 fn validateWtf8(slice: []const u8) bool {
-    var i: usize = 0;
-    return validateAnyXtf8WithCursor(w8dfa, st_dfa, slice, &i);
+    return shift_dfa.wtf8.validate(slice);
 }
 
 /// UTF-8 encoding.  Must be passed a cursor, by pointer: this
@@ -1732,55 +1731,12 @@ fn validateUtf8Cursor(slice: []const u8, i: *usize) bool {
     return i.* == slice.len;
 }
 
-/// Validate that a slice is composed only of valid runes in the
-/// WTF-8 encoding.  Must be passed a cursor, by pointer: this
-/// will point to slice.len when the return value is `true`, and
-/// to the first rejected byte when `false`.
+/// Validate WTF-8 from the cursor, advancing it to slice.len on success,
+/// or to the first malformed or truncated codepoint on failure.
 fn validateWtf8Cursor(slice: []const u8, i: *usize) bool {
-    return validateAnyXtf8WithCursor(w8dfa, st_dfa, slice, i);
-}
-
-fn validateAnyXtf8WithCursor(
-    cu_dfa: anytype,
-    state_dfa: anytype,
-    slice: []const u8,
-    i: *usize,
-) bool {
-    var st: u32 = 0;
-    var class: u8 = 0;
-    while (i.* < slice.len) : (i.* += 1) {
-        assert(st == UTF_ACCEPT);
-        const b = slice[i.*];
-        if (b < 0x80) continue;
-        class = cu_dfa[b];
-        st = state_dfa[class];
-        if (st == UTF_REJECT) return false;
-        switch (class) {
-            0, 1 => unreachable,
-            2, 12 => if (i.* + 2 > slice.len) {
-                return false;
-            },
-            10, 3, 4 => if (i.* + 3 > slice.len) {
-                return false;
-            },
-            11, 6, 5 => if (i.* + 4 > slice.len) {
-                return false;
-            },
-            else => unreachable,
-        }
-        i.* += 1;
-        st = state_dfa[st + cu_dfa[slice[i.*]]];
-        if (st == UTF_ACCEPT) continue;
-        if (st == UTF_REJECT) return false;
-        i.* += 1;
-        st = state_dfa[st + cu_dfa[slice[i.*]]];
-        if (st == UTF_ACCEPT) continue;
-        if (st == UTF_REJECT) return false;
-        i.* += 1;
-        st = state_dfa[st + cu_dfa[slice[i.*]]];
-        if (st == UTF_REJECT) return false;
-    }
-    return true;
+    assert(i.* <= slice.len);
+    i.* += shift_dfa.wtf8.validUpTo(slice[i.*..]);
+    return i.* == slice.len;
 }
 
 /// Transcode utf_8 source into utf_16 destination, returning the
@@ -2125,6 +2081,65 @@ test "wtf8 namespace matches shared valid utf8 behavior" {
 
 test "wtf8 exact decode accepts surrogate-form codepoints" {
     try testing.expectEqual(@as(u21, 0xD800), try wtf8.decode("\xed\xa0\x80"));
+}
+
+test "wtf8 shift validation reports malformed codepoint starts" {
+    const invalid = "a\xed\xa0\x80\xf0\x28\x8c\xbc";
+    var cursor: usize = 1;
+    try testing.expect(!wtf8.validateCursor(invalid, &cursor));
+    try testing.expectEqual(@as(usize, 4), cursor);
+    try testing.expectError(error.Utf8ExpectedContinuation, wtf8.diagnoseError(invalid, cursor));
+
+    const truncated = "a\xed\xa0";
+    cursor = 0;
+    try testing.expect(!wtf8.validateCursor(truncated, &cursor));
+    try testing.expectEqual(@as(usize, 1), cursor);
+    try testing.expectError(error.TruncatedInput, wtf8.diagnoseError(truncated, cursor));
+}
+
+test "wtf8 rejects overlong E0 sequences in validation and decoding" {
+    const bytes = "a\xe0\x80\xaf";
+    var cursor: usize = 0;
+    try testing.expect(!wtf8.validate(bytes));
+    try testing.expect(!wtf8.validateCursor(bytes, &cursor));
+    try testing.expectEqual(@as(usize, 1), cursor);
+    try testing.expectError(error.Utf8OverlongEncoding, wtf8.diagnoseError(bytes, cursor));
+    try testing.expectError(error.InvalidWtf8, wtf8.decode(bytes[1..]));
+    try testing.expectError(error.InvalidWtf8, wtf8.countCodepoints(bytes));
+}
+
+fn expectWtf8ValidationPrefix(bytes: []const u8, start: usize) !void {
+    var expected_cursor = start;
+    while (expected_cursor < bytes.len) {
+        const len = std.unicode.utf8ByteSequenceLength(bytes[expected_cursor]) catch break;
+        if (bytes.len - expected_cursor < len) break;
+        _ = std.unicode.wtf8Decode(bytes[expected_cursor..][0..len]) catch break;
+        expected_cursor += len;
+    }
+    var cursor = start;
+    const expected = expected_cursor == bytes.len;
+    try testing.expectEqual(expected, wtf8.validateCursor(bytes, &cursor));
+    try testing.expectEqual(expected_cursor, cursor);
+    try testing.expectEqual(expected, wtf8.validate(bytes[start..]));
+}
+
+test "wtf8 shift validation handles suffixes mutations and truncations" {
+    const text = "aéΣ한漢字🧌\xed\xa0\x80\xed\xbf\xbf";
+    var bytes: [text.len * 8]u8 = undefined;
+    for (0..8) |i| @memcpy(bytes[i * text.len ..][0..text.len], text);
+    for (0..bytes.len + 1) |end| {
+        for (0..end + 1) |start| try expectWtf8ValidationPrefix(bytes[0..end], start);
+    }
+    for (&bytes) |*byte| {
+        const original = byte.*;
+        for (0..256) |value| {
+            byte.* = @intCast(value);
+            for ([_]usize{ 0, 1, 14, 31, 32, 63, bytes.len }) |start| {
+                try expectWtf8ValidationPrefix(&bytes, start);
+            }
+        }
+        byte.* = original;
+    }
 }
 
 test "countCodepointsAssumeValid matches valid utf8 and wtf8 slices" {
